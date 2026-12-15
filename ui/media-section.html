@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/api/v1/plugins/theme.css">
+<style>.p{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--oy-canvas-subtle);border:1px solid var(--oy-border);font-size:12px;margin:3px 4px 0 0}.p img{width:18px;height:18px;border-radius:4px}h3{margin:0 0 8px;font-size:15px}a{color:var(--oy-accent)}</style></head>
+<body><div class="oy-card" id="box"></div>
+<script>
+const Q=new URLSearchParams(location.search),L=Q.get("locale")==="it"?"it":"en",ID=Q.get("extensionId")||"";
+const T={en:{h:"Where to watch",s:"Stream",r:"Rent",b:"Buy",none:"Not available in",cfg:"Add your TMDB API key in the Watch Providers plugin settings to see availability.",tmdb:"Open on TMDB"},it:{h:"Dove guardarlo",s:"Streaming",r:"Noleggio",b:"Acquisto",none:"Non disponibile in",cfg:"Aggiungi la tua chiave API TMDB nelle impostazioni del plugin Watch Providers per vedere la disponibilità.",tmdb:"Apri su TMDB"}}[L];
+const fit=()=>parent.postMessage({type:"oryven:resize",extensionId:ID,height:document.documentElement.scrollHeight+4},location.origin);
+(async()=>{
+const c=JSON.parse(localStorage.getItem("oryven.plugin.watchProviders")||"{}"),region=c.region||"IT",id=Q.get("tmdbId"),mt=Q.get("mediaType")==="movie"?"movie":"tv";
+let h=`<h3>${T.h} (${region})</h3>`;
+if(!id){box.remove();return fit()}
+if(!c.apiKey)h+=`<p class="oy-card-description">${T.cfg}</p>`;
+else try{const r=await fetch(`https://api.themoviedb.org/3/${mt}/${id}/watch/providers?api_key=${encodeURIComponent(c.apiKey)}`),b=(await r.json()).results?.[region];
+const row=(l,a)=>a?.length?`<div><small>${l}</small><br>${a.map(p=>`<span class="p">${p.logo_path?`<img src="https://image.tmdb.org/t/p/w92${p.logo_path}" alt="">`:""}${p.provider_name}</span>`).join("")}</div>`:"";
+const body=b?row(T.s,b.flatrate)+row(T.r,b.rent)+row(T.b,b.buy):"";
+h+=body||`<p class="oy-card-description">${T.none} ${region}.</p>`;if(b?.link)h+=`<p><a href="${b.link}" target="_blank" rel="noreferrer">${T.tmdb} ?</a></p>`}catch{h+=`<p class="oy-card-description">TMDB error.</p>`}
+box.innerHTML=h;fit()})();
+</script></body></html>

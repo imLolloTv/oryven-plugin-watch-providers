@@ -1,49 +1,74 @@
 {
-  "id": "oryven-plugin-watch-providers",
-  "name": "Watch Providers",
-  "description": "See where to stream, rent, or buy movies and TV shows in your country using TMDB Watch Providers.",
-  "version": "1.0.0",
-  "author": {
-    "name": "imLolloTv",
-    "url": "https://github.com/imLolloTv/oryven-plugin-watch-providers"
-  },
-  "oryvenVersion": {
-    "min": "0.1.0"
-  },
-  "sdkVersion": "0.1.0",
-  "permissions": [
-    "media.read",
-    "library.read",
-    "ui.register"
-  ],
-  "configSchema": [
-    {
-      "key": "defaultRegion",
-      "label": "Default Country / Region",
-      "description": "ISO 3166-1 country code used for streaming availability (e.g. IT, US, GB, DE, FR).",
-      "type": "select",
-      "options": ["IT", "US", "GB", "DE", "FR", "ES", "CA", "JP"],
-      "required": false
-    },
-    {
-      "key": "tmdbApiKey",
-      "label": "TMDB API Key (optional)",
-      "description": "TMDB v3 API key used to fetch regional streaming availability.",
-      "type": "secret",
-      "required": false
-    }
-  ],
-  "events": [],
-  "jobs": [],
-  "uiExtensions": [
-    {
-      "id": "watch-providers-explorer",
-      "point": "navigation.item",
-      "title": "Where to Watch",
-      "description": "Check regional streaming, rent, and buy availability for titles in your Oryven library.",
-      "entryPath": "ui/index.html"
-    }
-  ],
-  "clientScripts": [],
-  "dependencies": []
+    "id":  "oryven-plugin-watch-providers",
+    "name":  "Watch Providers",
+    "description":  "See where to stream, rent, or buy movies and TV shows in your country using TMDB Watch Providers.",
+    "version":  "1.1.0",
+    "author":  {
+                   "name":  "imLolloTv",
+                   "url":  "https://github.com/imLolloTv/oryven-plugin-watch-providers"
+               },
+    "oryvenVersion":  {
+                          "min":  "0.1.0"
+                      },
+    "sdkVersion":  "0.1.0",
+    "permissions":  [
+                        "media.read",
+                        "library.read",
+                        "ui.register"
+                    ],
+    "configSchema":  [
+                         {
+                             "key":  "defaultRegion",
+                             "label":  "Default Country / Region",
+                             "description":  "ISO 3166-1 country code used for streaming availability (e.g. IT, US, GB, DE, FR).",
+                             "type":  "select",
+                             "options":  [
+                                             "IT",
+                                             "US",
+                                             "GB",
+                                             "DE",
+                                             "FR",
+                                             "ES",
+                                             "CA",
+                                             "JP"
+                                         ],
+                             "required":  false
+                         },
+                         {
+                             "key":  "tmdbApiKey",
+                             "label":  "TMDB API Key (optional)",
+                             "description":  "TMDB v3 API key used to fetch regional streaming availability.",
+                             "type":  "secret",
+                             "required":  false
+                         }
+                     ],
+    "events":  [
+
+               ],
+    "jobs":  [
+
+             ],
+    "uiExtensions":  [
+                         {
+                             "id":  "watch-providers-section",
+                             "point":  "media.detail.section",
+                             "title":  "Where to Watch",
+                             "description":  "Streaming, rent and buy availability shown directly on movie and TV pages.",
+                             "entryPath":  "ui/media-section.html"
+                         },
+                         {
+                             "id":  "watch-providers-settings",
+                             "point":  "settings.page",
+                             "title":  "Watch Providers",
+                             "description":  "Choose your region and TMDB API key.",
+                             "route":  "/plugins",
+                             "entryPath":  "ui/index.html"
+                         }
+                     ],
+    "clientScripts":  [
+
+                      ],
+    "dependencies":  [
+
+                     ]
 }
