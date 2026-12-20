@@ -29,6 +29,7 @@ async function main(): Promise<void> {
     "CHANGELOG.md": new Uint8Array(await readFile("CHANGELOG.md")),
   };
   await collectFiles("src", "src", files);
+  await collectFiles("server", "server", files);
   await collectFiles("ui", "ui", files);
   const zip = createZipArchive(files);
   const outPath = "oryven-plugin-watch-providers.zip";

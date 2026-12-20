@@ -54,7 +54,7 @@
       async function load(selectedRegion) {
         try {
           const res = await fetch(
-            `/api/v1/catalog/watch-providers?mediaType=${encodeURIComponent(mediaType)}&tmdbId=${encodeURIComponent(tmdbId)}&region=${encodeURIComponent(selectedRegion)}&locale=${encodeURIComponent(locale)}`,
+            `/api/v1/p/oryven-plugin-watch-providers/providers?mediaType=${encodeURIComponent(mediaType)}&tmdbId=${encodeURIComponent(tmdbId)}&region=${encodeURIComponent(selectedRegion)}&locale=${encodeURIComponent(locale)}`,
             { credentials: "include" }
           );
           if (!res.ok) return;
