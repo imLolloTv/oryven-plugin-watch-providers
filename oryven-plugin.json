@@ -2,7 +2,7 @@
     "id":  "oryven-plugin-watch-providers",
     "name":  "Watch Providers",
     "description":  "See where to stream, rent, or buy movies and TV shows in your country using TMDB Watch Providers.",
-    "version":  "1.1.0",
+    "version":  "1.2.0",
     "author":  {
                    "name":  "imLolloTv",
                    "url":  "https://github.com/imLolloTv/oryven-plugin-watch-providers"
@@ -10,7 +10,7 @@
     "oryvenVersion":  {
                           "min":  "0.1.0"
                       },
-    "sdkVersion":  "0.1.0",
+    "sdkVersion":  "0.2.0",
     "permissions":  [
                         "media.read",
                         "library.read",
@@ -70,5 +70,12 @@
                       ],
     "dependencies":  [
 
-                     ]
+                     ],
+    "repositoryUrl":  "https://github.com/imLolloTv/oryven-plugin-watch-providers",
+    "routes":  [
+
+               ],
+    "allowedDomains":  [
+                           "api.themoviedb.org"
+                       ]
 }
