@@ -1,18 +1,161 @@
-<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/api/v1/plugins/theme.css">
-<style>.p{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--oy-canvas-subtle);border:1px solid var(--oy-border);font-size:12px;margin:3px 4px 0 0}.p img{width:18px;height:18px;border-radius:4px}h3{margin:0 0 8px;font-size:15px}a{color:var(--oy-accent)}</style></head>
-<body><div class="oy-card" id="box"></div>
-<script>
-const Q=new URLSearchParams(location.search),L=Q.get("locale")==="it"?"it":"en",ID=Q.get("extensionId")||"";
-const T={en:{h:"Where to watch",s:"Stream",r:"Rent",b:"Buy",none:"Not available in",cfg:"Add your TMDB API key in the Watch Providers plugin settings to see availability.",tmdb:"Open on TMDB"},it:{h:"Dove guardarlo",s:"Streaming",r:"Noleggio",b:"Acquisto",none:"Non disponibile in",cfg:"Aggiungi la tua chiave API TMDB nelle impostazioni del plugin Watch Providers per vedere la disponibilità.",tmdb:"Apri su TMDB"}}[L];
-const fit=()=>parent.postMessage({type:"oryven:resize",extensionId:ID,height:document.documentElement.scrollHeight+4},location.origin);
-(async()=>{
-const c=JSON.parse(localStorage.getItem("oryven.plugin.watchProviders")||"{}"),region=c.region||"IT",id=Q.get("tmdbId"),mt=Q.get("mediaType")==="movie"?"movie":"tv";
-let h=`<h3>${T.h} (${region})</h3>`;
-if(!id){box.remove();return fit()}
-if(!c.apiKey)h+=`<p class="oy-card-description">${T.cfg}</p>`;
-else try{const r=await fetch(`https://api.themoviedb.org/3/${mt}/${id}/watch/providers?api_key=${encodeURIComponent(c.apiKey)}`),b=(await r.json()).results?.[region];
-const row=(l,a)=>a?.length?`<div><small>${l}</small><br>${a.map(p=>`<span class="p">${p.logo_path?`<img src="https://image.tmdb.org/t/p/w92${p.logo_path}" alt="">`:""}${p.provider_name}</span>`).join("")}</div>`:"";
-const body=b?row(T.s,b.flatrate)+row(T.r,b.rent)+row(T.b,b.buy):"";
-h+=body||`<p class="oy-card-description">${T.none} ${region}.</p>`;if(b?.link)h+=`<p><a href="${b.link}" target="_blank" rel="noreferrer">${T.tmdb} ?</a></p>`}catch{h+=`<p class="oy-card-description">TMDB error.</p>`}
-box.innerHTML=h;fit()})();
-</script></body></html>
+<!doctype html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/api/v1/plugins/theme.css">
+  <style>
+    body { margin: 0; padding: 0; background: transparent; }
+    .wp-wrap { background: var(--oy-surface); border: 1px solid var(--oy-border); border-radius: var(--oy-radius); padding: 16px; }
+    .wp-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .wp-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--oy-ink); }
+    .wp-group { margin-top: 10px; }
+    .wp-group-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--oy-ink-muted); margin-bottom: 6px; }
+    .wp-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .wp-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 6px; border-radius: 10px; border: 1px solid var(--oy-border); background: var(--oy-canvas-subtle); font-size: 12px; font-weight: 500; color: var(--oy-ink); text-decoration: none; }
+    .wp-pill img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; }
+    .wp-foot { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--oy-ink-muted); }
+    .wp-foot a { color: var(--oy-accent); text-decoration: none; }
+    .wp-foot a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div id="root" class="wp-wrap" style="display:none"></div>
+  <script>
+    (async () => {
+      const qs = new URLSearchParams(location.search);
+      const mediaType = qs.get("mediaType") === "tv" ? "tv" : "movie";
+      const tmdbId = qs.get("tmdbId") || "";
+      const locale = (qs.get("locale") || "en").toLowerCase();
+      const extId = qs.get("extensionId") || "watch-providers-section";
+      const isIt = locale.startsWith("it");
+
+      const T = isIt
+        ? { title: "Dove guardarlo", stream: "Streaming", rent: "Noleggio", buy: "Acquisto", empty: "Nessuna disponibilitÃ  trovata per questa regione.", powered: "Dati JustWatch / TMDB", open: "Vedi su TMDB" }
+        : { title: "Where to Watch", stream: "Stream", rent: "Rent", buy: "Buy", empty: "No streaming availability found for this region.", powered: "Powered by JustWatch / TMDB", open: "View on TMDB" };
+
+      const root = document.getElementById("root");
+      const notifyHeight = () => {
+        const h = root.style.display === "none" ? 0 : Math.max(88, Math.ceil(document.body.scrollHeight + 4));
+        window.parent.postMessage({ type: "oryven:resize", extensionId: extId, height: h }, location.origin);
+      };
+
+      if (!tmdbId) return;
+
+      let region = isIt ? "IT" : "US";
+      try {
+        const cfgRes = await fetch("/api/v1/plugins/oryven-plugin-watch-providers/config", { credentials: "include" });
+        if (cfgRes.ok) {
+          const cfg = await cfgRes.json();
+          if (cfg?.config?.defaultRegion) region = String(cfg.config.defaultRegion).toUpperCase();
+        }
+      } catch {}
+
+      async function load(selectedRegion) {
+        try {
+          const res = await fetch(
+            `/api/v1/catalog/watch-providers?mediaType=${encodeURIComponent(mediaType)}&tmdbId=${encodeURIComponent(tmdbId)}&region=${encodeURIComponent(selectedRegion)}&locale=${encodeURIComponent(locale)}`,
+            { credentials: "include" }
+          );
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data.configured) {
+            root.style.display = "none";
+            notifyHeight();
+            return;
+          }
+
+          root.style.display = "block";
+          root.textContent = "";
+
+          const head = document.createElement("div");
+          head.className = "wp-head";
+          const h = document.createElement("h3");
+          h.className = "wp-title";
+          h.textContent = T.title;
+          head.appendChild(h);
+
+          const regSel = document.createElement("select");
+          regSel.className = "oy-select";
+          regSel.style.width = "110px";
+          const regions = Array.from(new Set([selectedRegion, "IT", "US", "GB", "DE", "FR", "ES", "CA", "JP"]));
+          for (const r of regions) {
+            const opt = document.createElement("option");
+            opt.value = r;
+            opt.textContent = r;
+            if (r === selectedRegion) opt.selected = true;
+            regSel.appendChild(opt);
+          }
+          regSel.onchange = () => void load(regSel.value);
+          head.appendChild(regSel);
+          root.appendChild(head);
+
+          const groups = [
+            { label: T.stream, items: data.flatrate || [] },
+            { label: T.rent, items: data.rent || [] },
+            { label: T.buy, items: data.buy || [] },
+          ].filter((g) => g.items.length > 0);
+
+          if (groups.length === 0) {
+            const p = document.createElement("p");
+            p.className = "oy-muted";
+            p.style.margin = "4px 0 0";
+            p.textContent = T.empty;
+            root.appendChild(p);
+          } else {
+            for (const g of groups) {
+              const gEl = document.createElement("div");
+              gEl.className = "wp-group";
+              const gl = document.createElement("div");
+              gl.className = "wp-group-label";
+              gl.textContent = g.label;
+              gEl.appendChild(gl);
+              const list = document.createElement("div");
+              list.className = "wp-list";
+              for (const item of g.items) {
+                const pill = document.createElement(data.link ? "a" : "span");
+                pill.className = "wp-pill";
+                if (data.link) {
+                  pill.href = data.link;
+                  pill.target = "_blank";
+                  pill.rel = "noopener noreferrer";
+                }
+                if (item.logoUrl) {
+                  const img = document.createElement("img");
+                  img.src = item.logoUrl;
+                  img.alt = item.providerName;
+                  pill.appendChild(img);
+                }
+                const span = document.createElement("span");
+                span.textContent = item.providerName;
+                pill.appendChild(span);
+                list.appendChild(pill);
+              }
+              gEl.appendChild(list);
+              root.appendChild(gEl);
+            }
+          }
+
+          const foot = document.createElement("div");
+          foot.className = "wp-foot";
+          const pw = document.createElement("span");
+          pw.textContent = T.powered;
+          foot.appendChild(pw);
+          if (data.link) {
+            const a = document.createElement("a");
+            a.href = data.link;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.textContent = T.open;
+            foot.appendChild(a);
+          }
+          root.appendChild(foot);
+          setTimeout(notifyHeight, 40);
+        } catch {}
+      }
+
+      await load(region);
+    })();
+  </script>
+</body>
+</html>
