@@ -12,8 +12,10 @@
     .wp-group { margin-top: 10px; }
     .wp-group-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--oy-ink-muted); margin-bottom: 6px; }
     .wp-list { display: flex; flex-wrap: wrap; gap: 8px; }
-    .wp-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 6px; border-radius: 10px; border: 1px solid var(--oy-border); background: var(--oy-canvas-subtle); font-size: 12px; font-weight: 500; color: var(--oy-ink); text-decoration: none; }
+    .wp-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 6px; border-radius: 10px; border: 1px solid var(--oy-border); background: var(--oy-canvas-subtle); font-size: 12px; font-weight: 500; color: var(--oy-ink); text-decoration: none; transition: border-color 140ms ease, background-color 140ms ease; }
+    .wp-pill:hover { border-color: var(--oy-accent); background: var(--oy-accent-soft); }
     .wp-pill img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; }
+    .wp-region-wrap { width: 92px; flex-shrink: 0; }
     .wp-foot { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--oy-ink-muted); }
     .wp-foot a { color: var(--oy-accent); text-decoration: none; }
     .wp-foot a:hover { text-decoration: underline; }
@@ -26,13 +28,14 @@
       const qs = new URLSearchParams(location.search);
       const mediaType = qs.get("mediaType") === "tv" ? "tv" : "movie";
       const tmdbId = qs.get("tmdbId") || "";
+      const title = qs.get("title") || "";
       const locale = (qs.get("locale") || "en").toLowerCase();
       const extId = qs.get("extensionId") || "watch-providers-section";
       const isIt = locale.startsWith("it");
 
       const T = isIt
-        ? { title: "Dove guardarlo", stream: "Streaming", rent: "Noleggio", buy: "Acquisto", empty: "Nessuna disponibilità trovata per questa regione.", powered: "Dati JustWatch / TMDB", open: "Vedi su TMDB" }
-        : { title: "Where to Watch", stream: "Stream", rent: "Rent", buy: "Buy", empty: "No streaming availability found for this region.", powered: "Powered by JustWatch / TMDB", open: "View on TMDB" };
+        ? { title: "Dove guardarlo", stream: "Streaming", rent: "Noleggio", buy: "Acquisto", empty: "Nessuna disponibilità trovata per questa regione.", powered: "Dati JustWatch / TMDB", open: "Vedi su TMDB", openOn: "Apri su" }
+        : { title: "Where to Watch", stream: "Stream", rent: "Rent", buy: "Buy", empty: "No streaming availability found for this region.", powered: "Powered by JustWatch / TMDB", open: "View on TMDB", openOn: "Open on" };
 
       const root = document.getElementById("root");
       const notifyHeight = () => {
@@ -54,7 +57,7 @@
       async function load(selectedRegion) {
         try {
           const res = await fetch(
-            `/api/v1/p/oryven-plugin-watch-providers/providers?mediaType=${encodeURIComponent(mediaType)}&tmdbId=${encodeURIComponent(tmdbId)}&region=${encodeURIComponent(selectedRegion)}&locale=${encodeURIComponent(locale)}`,
+            `/api/v1/p/oryven-plugin-watch-providers/providers?mediaType=${encodeURIComponent(mediaType)}&tmdbId=${encodeURIComponent(tmdbId)}&region=${encodeURIComponent(selectedRegion)}&locale=${encodeURIComponent(locale)}&title=${encodeURIComponent(title)}`,
             { credentials: "include" }
           );
           if (!res.ok) return;
@@ -75,9 +78,11 @@
           h.textContent = T.title;
           head.appendChild(h);
 
+          const regWrap = document.createElement("div");
+          regWrap.className = "wp-region-wrap";
           const regSel = document.createElement("select");
           regSel.className = "oy-select";
-          regSel.style.width = "110px";
+          regSel.setAttribute("aria-label", isIt ? "Regione" : "Region");
           const regions = Array.from(new Set([selectedRegion, "IT", "US", "GB", "DE", "FR", "ES", "CA", "JP"]));
           for (const r of regions) {
             const opt = document.createElement("option");
@@ -87,7 +92,8 @@
             regSel.appendChild(opt);
           }
           regSel.onchange = () => void load(regSel.value);
-          head.appendChild(regSel);
+          regWrap.appendChild(regSel);
+          head.appendChild(regWrap);
           root.appendChild(head);
 
           const groups = [
@@ -113,12 +119,16 @@
               const list = document.createElement("div");
               list.className = "wp-list";
               for (const item of g.items) {
-                const pill = document.createElement(data.link ? "a" : "span");
+                const targetHref = item.directUrl || data.link;
+                const pill = document.createElement(targetHref ? "a" : "span");
                 pill.className = "wp-pill";
-                if (data.link) {
-                  pill.href = data.link;
+                if (targetHref) {
+                  pill.href = targetHref;
                   pill.target = "_blank";
                   pill.rel = "noopener noreferrer";
+                  pill.title = item.isDirectLink
+                    ? `${T.openOn} ${item.providerName}`
+                    : `${item.providerName} (${T.open})`;
                 }
                 if (item.logoUrl) {
                   const img = document.createElement("img");

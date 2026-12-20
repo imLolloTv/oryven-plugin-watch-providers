@@ -2,7 +2,7 @@
   "id": "oryven-plugin-watch-providers",
   "name": "Watch Providers",
   "description": "See where to stream, rent, or buy movies and TV shows in your country directly on media detail pages using Oryven's TMDB integration.",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "repositoryUrl": "https://github.com/imLolloTv/oryven-plugin-watch-providers",
   "author": {
     "name": "imLolloTv",

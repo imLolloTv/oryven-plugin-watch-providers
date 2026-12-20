@@ -1,5 +1,9 @@
 # Changelog
 
+## [2.2.0] - 2026-12-20
+- Added direct platform links for major Italian & international providers (Netflix, Prime Video, Disney+, Apple TV+, Paramount+, NOW, RaiPlay, Mediaset Infinity, TIMVISION, Sky Go, Crunchyroll, MUBI, etc.) with clean fallback to the TMDB link when unmapped (fixes #1).
+- Refined the region selector layout for Oryven's custom dropdown UI kit while keeping JustWatch / TMDB attribution.
+
 ## [2.1.0] - 2026-12-20
 - Moved Watch Providers server endpoint completely into the plugin (`GET /api/v1/p/oryven-plugin-watch-providers/providers`) using Oryven's generic mediated `ctx.tmdb.get()` API (`tmdb.read` + `api.routes`), removing plugin-specific logic from Oryven core (Oryven #178).
 
